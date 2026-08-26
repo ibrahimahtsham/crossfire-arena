@@ -272,6 +272,7 @@ button:active { transform: scale(0.98); }
   font-size: 22px;
   letter-spacing: 2px;
   color: var(--text);
+  pointer-events: none;
 }
 
 @media (max-width: 700px) {
