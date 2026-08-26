@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 HOST_PORT="${HOST_PORT:-8082}"
+export HOST_PORT
 NGROK_LOG="ngrok-crossfire-arena.log"
 NGROK_PID_FILE=".ngrok-crossfire-arena.pid"
 
@@ -26,10 +27,10 @@ if [[ ! -f .env ]]; then
 fi
 
 echo "==> Stopping any previous container for this app"
-docker compose down --remove-orphans || true
+sudo docker compose down --remove-orphans || true
 
 echo "==> Building and starting the container (host port $HOST_PORT)"
-HOST_PORT="$HOST_PORT" docker compose up -d --build
+sudo --preserve-env=HOST_PORT docker compose up -d --build
 
 echo "==> Waiting for the app to respond on port $HOST_PORT"
 ready=false
@@ -41,7 +42,7 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 if [[ "$ready" != "true" ]]; then
-  echo "!! App did not become healthy in time. Check: docker compose logs"
+  echo "!! App did not become healthy in time. Check: sudo docker compose logs"
   exit 1
 fi
 echo "    app is up."
@@ -80,4 +81,4 @@ echo "  Game  : $PUBLIC_URL"
 echo "  Admin : $PUBLIC_URL/admin"
 echo "=================================================="
 echo ""
-docker compose ps
+sudo docker compose ps

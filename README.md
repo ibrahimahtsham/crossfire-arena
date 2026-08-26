@@ -65,9 +65,12 @@ Logs go to `ngrok-crossfire-arena.log`. The ngrok agent's PID is saved to
 **Docker** (you already know this one):
 ```bash
 sudo docker ps                    # running containers
-docker compose logs -f            # tail this app's logs
-docker compose down               # stop + remove this app's container
+sudo docker compose logs -f       # tail this app's logs
+sudo docker compose down          # stop + remove this app's container
 ```
+(`sudo` is needed because this user isn't in the `docker` group on this box —
+run `sudo usermod -aG docker $USER && newgrp docker` once if you'd rather
+drop the `sudo` everywhere, including in `deploy.sh`.)
 
 **ngrok** — same idea, just different commands:
 ```bash
