@@ -285,6 +285,7 @@ function handleMessage(msg) {
     case 'pong': {
       const rtt = Math.round(performance.now() - msg.t);
       pingDisplay.textContent = `${rtt} ms`;
+      send({ type: 'reportPing', ping: rtt });
       break;
     }
   }
@@ -529,7 +530,7 @@ function updateScoreboard() {
   if (scoreboard.classList.contains('hidden')) return;
   const rows = [...latestState]
     .sort((a, b) => b.kills - a.kills)
-    .map((p) => `<tr class="${p.id === myId ? 'me' : ''}"><td>${escapeHtml(p.name)}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`)
+    .map((p) => `<tr class="${p.id === myId ? 'me' : ''}"><td>${escapeHtml(p.name)}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${p.ping ?? 0} ms</td></tr>`)
     .join('');
   scoreboardBody.innerHTML = rows;
 }

@@ -164,6 +164,7 @@ function publicPlayer(p) {
     kills: p.kills,
     deaths: p.deaths,
     alive: p.alive,
+    ping: p.ping,
   };
 }
 
@@ -199,6 +200,7 @@ wss.on('connection', (ws, req) => {
         kills: 0,
         deaths: 0,
         lastShot: 0,
+        ping: 0,
       };
       players.set(id, player);
       joined = true;
@@ -222,6 +224,11 @@ wss.on('connection', (ws, req) => {
     }
 
     if (!joined || !player) return;
+
+    if (msg.type === 'reportPing') {
+      if (Number.isFinite(msg.ping)) player.ping = Math.max(0, Math.round(msg.ping));
+      return;
+    }
 
     if (msg.type === 'input') {
       if (!player.alive) return;
