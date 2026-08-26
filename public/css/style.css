@@ -122,6 +122,13 @@ button {
 button:hover { background: #ff6440; }
 button:active { transform: scale(0.98); }
 
+input[type="range"] {
+  width: 100%;
+  margin: 6px 0 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .controls-hint {
   margin-top: 22px;
   padding-top: 18px;
@@ -258,6 +265,22 @@ button:active { transform: scale(0.98); }
   border-radius: 3px;
   white-space: nowrap;
 }
+
+#sens-toast {
+  position: absolute;
+  top: 46px;
+  left: 26px;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 1px;
+  background: rgba(10, 14, 20, 0.75);
+  border: 1px solid var(--panel-border);
+  border-radius: 3px;
+  padding: 4px 10px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+#sens-toast.show { opacity: 1; }
 
 #death-screen h1 { color: var(--accent); }
 

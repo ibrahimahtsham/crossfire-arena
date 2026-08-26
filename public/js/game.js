@@ -19,6 +19,36 @@ const nametagLayer = document.getElementById('nametag-layer');
 const scoreboard = document.getElementById('scoreboard');
 const scoreboardBody = document.getElementById('scoreboard-body');
 const mobileWarning = document.getElementById('mobile-warning');
+const sensSlider = document.getElementById('sens-slider');
+const sensValueLabel = document.getElementById('sens-value');
+const sensToast = document.getElementById('sens-toast');
+
+// ---------- sensitivity (persisted) ----------
+
+const SENS_MIN = 0.2;
+const SENS_MAX = 3;
+let sensitivity = parseFloat(localStorage.getItem('cf_sensitivity')) || 1.0;
+sensitivity = Math.min(SENS_MAX, Math.max(SENS_MIN, sensitivity));
+sensSlider.value = String(sensitivity);
+sensValueLabel.textContent = sensitivity.toFixed(1);
+
+function setSensitivity(value) {
+  sensitivity = Math.min(SENS_MAX, Math.max(SENS_MIN, Math.round(value * 10) / 10));
+  controls.pointerSpeed = sensitivity;
+  sensSlider.value = String(sensitivity);
+  sensValueLabel.textContent = sensitivity.toFixed(1);
+  localStorage.setItem('cf_sensitivity', String(sensitivity));
+}
+
+let sensToastTimer = null;
+function flashSensToast() {
+  sensToast.textContent = `Sensitivity: ${sensitivity.toFixed(1)}`;
+  sensToast.classList.add('show');
+  clearTimeout(sensToastTimer);
+  sensToastTimer = setTimeout(() => sensToast.classList.remove('show'), 1200);
+}
+
+sensSlider.addEventListener('input', () => setSensitivity(parseFloat(sensSlider.value)));
 
 const isTouch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
 if (isTouch) {
@@ -61,6 +91,7 @@ camera.add(gun);
 scene.add(camera);
 
 const controls = new PointerLockControls(camera, document.body);
+controls.pointerSpeed = sensitivity;
 
 // ---------- collision helpers ----------
 
@@ -176,6 +207,8 @@ function handleMessage(msg) {
     case 'welcome': {
       myId = msg.id;
       buildWorld(msg.map);
+      const me = msg.players.find((p) => p.id === myId);
+      if (me) camera.position.set(me.pos.x, me.pos.y, me.pos.z);
       for (const p of msg.players) {
         if (p.id !== myId) addRemotePlayer(p);
       }
@@ -311,6 +344,14 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     scoreboard.classList.remove('hidden');
   }
+  if (e.code === 'BracketLeft') {
+    setSensitivity(sensitivity - 0.1);
+    flashSensToast();
+  }
+  if (e.code === 'BracketRight') {
+    setSensitivity(sensitivity + 0.1);
+    flashSensToast();
+  }
 });
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code);
@@ -352,7 +393,7 @@ function updateMovement(dt) {
   camera.getWorldDirection(forward);
   forward.y = 0;
   forward.normalize();
-  right.set(forward.z, 0, -forward.x);
+  right.set(-forward.z, 0, forward.x);
 
   let dx = 0, dz = 0;
   if (keys.has('KeyW')) { dx += forward.x; dz += forward.z; }
