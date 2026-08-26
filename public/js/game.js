@@ -22,6 +22,11 @@ const mobileWarning = document.getElementById('mobile-warning');
 const sensSlider = document.getElementById('sens-slider');
 const sensValueLabel = document.getElementById('sens-value');
 const sensToast = document.getElementById('sens-toast');
+const pauseScreen = document.getElementById('pause-screen');
+const pauseSensSlider = document.getElementById('pause-sens-slider');
+const pauseSensValueLabel = document.getElementById('pause-sens-value');
+const resumeBtn = document.getElementById('resume-btn');
+const pingDisplay = document.getElementById('ping-display');
 
 // ---------- sensitivity (persisted) ----------
 
@@ -31,12 +36,16 @@ let sensitivity = parseFloat(localStorage.getItem('cf_sensitivity')) || 1.0;
 sensitivity = Math.min(SENS_MAX, Math.max(SENS_MIN, sensitivity));
 sensSlider.value = String(sensitivity);
 sensValueLabel.textContent = sensitivity.toFixed(1);
+pauseSensSlider.value = String(sensitivity);
+pauseSensValueLabel.textContent = sensitivity.toFixed(1);
 
 function setSensitivity(value) {
   sensitivity = Math.min(SENS_MAX, Math.max(SENS_MIN, Math.round(value * 10) / 10));
   controls.pointerSpeed = sensitivity;
   sensSlider.value = String(sensitivity);
   sensValueLabel.textContent = sensitivity.toFixed(1);
+  pauseSensSlider.value = String(sensitivity);
+  pauseSensValueLabel.textContent = sensitivity.toFixed(1);
   localStorage.setItem('cf_sensitivity', String(sensitivity));
 }
 
@@ -49,6 +58,8 @@ function flashSensToast() {
 }
 
 sensSlider.addEventListener('input', () => setSensitivity(parseFloat(sensSlider.value)));
+pauseSensSlider.addEventListener('input', () => setSensitivity(parseFloat(pauseSensSlider.value)));
+resumeBtn.addEventListener('click', () => controls.lock());
 
 const isTouch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
 if (isTouch) {
@@ -241,6 +252,12 @@ function handleMessage(msg) {
     case 'shotFired': {
       spawnTracer(msg.origin, msg.dir, msg.hit != null);
       if (msg.hit === myId) flashCrosshair();
+      const dist = Math.hypot(
+        msg.origin.x - camera.position.x,
+        msg.origin.y - camera.position.y,
+        msg.origin.z - camera.position.z
+      );
+      playGunshot(Math.max(0.12, 1 - dist / 55));
       break;
     }
     case 'damaged': {
@@ -262,11 +279,73 @@ function handleMessage(msg) {
       }
       break;
     }
+    case 'pong': {
+      const rtt = Math.round(performance.now() - msg.t);
+      pingDisplay.textContent = `${rtt} ms`;
+      break;
+    }
   }
 }
 
 function send(msg) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+}
+
+let pingTimer = null;
+function startPing() {
+  if (pingTimer) return;
+  pingTimer = setInterval(() => send({ type: 'ping', t: performance.now() }), 2000);
+  send({ type: 'ping', t: performance.now() });
+}
+
+// ---------- audio (procedurally generated, no sound files) ----------
+
+let audioCtx = null;
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function playGunshot(volume = 1) {
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const now = audioCtx.currentTime;
+  const masterGain = audioCtx.createGain();
+  masterGain.gain.value = Math.max(0, Math.min(1, volume));
+  masterGain.connect(audioCtx.destination);
+
+  // noise burst — the sharp "crack"
+  const noiseDuration = 0.15;
+  const bufferSize = Math.floor(audioCtx.sampleRate * noiseDuration);
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.2));
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const noiseFilter = audioCtx.createBiquadFilter();
+  noiseFilter.type = 'highpass';
+  noiseFilter.frequency.value = 900;
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(0.9, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + noiseDuration);
+  noise.connect(noiseFilter).connect(noiseGain).connect(masterGain);
+  noise.start(now);
+  noise.stop(now + noiseDuration);
+
+  // low descending punch
+  const osc = audioCtx.createOscillator();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(160, now);
+  osc.frequency.exponentialRampToValueAtTime(45, now + 0.1);
+  const oscGain = audioCtx.createGain();
+  oscGain.gain.setValueAtTime(0.7, now);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  osc.connect(oscGain).connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.14);
 }
 
 // ---------- gameplay ----------
@@ -309,7 +388,7 @@ function onRespawn(pos) {
   camera.position.set(pos.x, pos.y, pos.z);
   deathScreen.classList.add('hidden');
   gun.visible = true;
-  reconnectHint.classList.remove('hidden');
+  pauseScreen.classList.remove('hidden');
 }
 
 const tracers = [];
@@ -362,9 +441,12 @@ canvas.addEventListener('click', () => {
   if (myId && !controls.isLocked) controls.lock();
 });
 
-controls.addEventListener('lock', () => reconnectHint.classList.add('hidden'));
+controls.addEventListener('lock', () => {
+  reconnectHint.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+});
 controls.addEventListener('unlock', () => {
-  if (myId && alive) reconnectHint.classList.remove('hidden');
+  if (myId && alive) pauseScreen.classList.remove('hidden');
 });
 
 let lastShot = 0;
@@ -455,8 +537,9 @@ let started = false;
 function startGame() {
   loginScreen.classList.add('hidden');
   hud.classList.remove('hidden');
-  reconnectHint.classList.remove('hidden');
+  pauseScreen.classList.remove('hidden');
   setHealth(100);
+  startPing();
   if (!started) {
     started = true;
     animate();
@@ -488,6 +571,7 @@ function tryJoin() {
   }
   myName = name;
   loginError.textContent = '';
+  initAudio();
   connect(name);
 }
 

@@ -216,6 +216,11 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (msg.type === 'ping') {
+      send(ws, { type: 'pong', t: msg.t });
+      return;
+    }
+
     if (!joined || !player) return;
 
     if (msg.type === 'input') {
