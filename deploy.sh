@@ -63,7 +63,7 @@ for _ in $(seq 1 20); do
   PUBLIC_URL=$(curl -s http://127.0.0.1:4040/api/tunnels \
     | grep -o '"public_url":"[^"]*"' \
     | head -n1 \
-    | cut -d'"' -f4)
+    | cut -d'"' -f4 || true)
   if [[ -n "$PUBLIC_URL" ]]; then
     break
   fi
