@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin — Crossfire Arena</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <div id="login-view" class="center-screen">
+    <div class="panel">
+      <h1>ADMIN <span>LOGIN</span></h1>
+      <input id="password-input" type="password" placeholder="Password" autocomplete="off" />
+      <button id="login-btn">Enter</button>
+      <div class="error-text" id="login-error"></div>
+    </div>
+  </div>
+
+  <div id="dashboard-view" class="hidden">
+    <div id="dashboard">
+      <div class="top-bar">
+        <h1>CROSSFIRE <span>ADMIN</span></h1>
+        <button id="logout-btn">Logout</button>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card"><div class="num" id="stat-online">0</div><div class="label">Online now</div></div>
+        <div class="stat-card"><div class="num" id="stat-total">0</div><div class="label">Total connections</div></div>
+        <div class="stat-card"><div class="num" id="stat-unique">0</div><div class="label">Unique IPs</div></div>
+      </div>
+
+      <div class="section-title">Players online</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>IP</th><th>Kills</th><th>Deaths</th></tr></thead>
+          <tbody id="online-body"></tbody>
+        </table>
+      </div>
+
+      <div class="section-title">Connection log (latest 500)</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Time (UTC)</th><th>Name</th><th>IP</th><th>User agent</th></tr></thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

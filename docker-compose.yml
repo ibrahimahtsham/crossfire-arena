@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    container_name: crossfire-arena-app
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8082}:8080"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
