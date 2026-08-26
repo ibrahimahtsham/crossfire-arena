@@ -129,6 +129,27 @@ input[type="range"] {
   cursor: pointer;
 }
 
+.sens-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sens-row input[type="range"] { flex: 1; }
+.sens-row input[type="number"] {
+  width: 68px;
+  flex: none;
+  background: #0a0e14;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  padding: 8px 8px;
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 14px;
+  text-align: center;
+  outline: none;
+}
+.sens-row input[type="number"]:focus { border-color: var(--accent); }
+
 .controls-hint {
   margin-top: 22px;
   padding-top: 18px;

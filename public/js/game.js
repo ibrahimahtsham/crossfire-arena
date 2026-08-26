@@ -35,23 +35,24 @@ const SENS_MAX = 3;
 let sensitivity = parseFloat(localStorage.getItem('cf_sensitivity')) || 1.0;
 sensitivity = Math.min(SENS_MAX, Math.max(SENS_MIN, sensitivity));
 sensSlider.value = String(sensitivity);
-sensValueLabel.textContent = sensitivity.toFixed(1);
+sensValueLabel.value = sensitivity.toFixed(2);
 pauseSensSlider.value = String(sensitivity);
-pauseSensValueLabel.textContent = sensitivity.toFixed(1);
+pauseSensValueLabel.value = sensitivity.toFixed(2);
 
 function setSensitivity(value) {
-  sensitivity = Math.min(SENS_MAX, Math.max(SENS_MIN, Math.round(value * 10) / 10));
+  if (!Number.isFinite(value)) return;
+  sensitivity = Math.min(SENS_MAX, Math.max(SENS_MIN, Math.round(value * 100) / 100));
   controls.pointerSpeed = sensitivity;
   sensSlider.value = String(sensitivity);
-  sensValueLabel.textContent = sensitivity.toFixed(1);
+  sensValueLabel.value = sensitivity.toFixed(2);
   pauseSensSlider.value = String(sensitivity);
-  pauseSensValueLabel.textContent = sensitivity.toFixed(1);
+  pauseSensValueLabel.value = sensitivity.toFixed(2);
   localStorage.setItem('cf_sensitivity', String(sensitivity));
 }
 
 let sensToastTimer = null;
 function flashSensToast() {
-  sensToast.textContent = `Sensitivity: ${sensitivity.toFixed(1)}`;
+  sensToast.textContent = `Sensitivity: ${sensitivity.toFixed(2)}`;
   sensToast.classList.add('show');
   clearTimeout(sensToastTimer);
   sensToastTimer = setTimeout(() => sensToast.classList.remove('show'), 1200);
@@ -59,6 +60,8 @@ function flashSensToast() {
 
 sensSlider.addEventListener('input', () => setSensitivity(parseFloat(sensSlider.value)));
 pauseSensSlider.addEventListener('input', () => setSensitivity(parseFloat(pauseSensSlider.value)));
+sensValueLabel.addEventListener('change', () => setSensitivity(parseFloat(sensValueLabel.value)));
+pauseSensValueLabel.addEventListener('change', () => setSensitivity(parseFloat(pauseSensValueLabel.value)));
 resumeBtn.addEventListener('click', () => controls.lock());
 
 const isTouch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
