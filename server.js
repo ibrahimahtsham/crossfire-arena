@@ -53,6 +53,42 @@ function randomSpawn() {
   return spawns[Math.floor(Math.random() * spawns.length)];
 }
 
+// returns the distance along the ray where it first enters the wall's box,
+// or null if the ray misses it (slab method, box spans y:[0, w.h])
+function rayIntersectsWall(origin, dir, w) {
+  const min = { x: w.x - w.w / 2, y: 0, z: w.z - w.d / 2 };
+  const max = { x: w.x + w.w / 2, y: w.h, z: w.z + w.d / 2 };
+
+  let tmin = -Infinity;
+  let tmax = Infinity;
+
+  for (const axis of ['x', 'y', 'z']) {
+    const o = origin[axis];
+    const d = dir[axis];
+    if (Math.abs(d) < 1e-9) {
+      if (o < min[axis] || o > max[axis]) return null;
+      continue;
+    }
+    let t1 = (min[axis] - o) / d;
+    let t2 = (max[axis] - o) / d;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+
+  if (tmax < 0) return null;
+  return tmin >= 0 ? tmin : tmax;
+}
+
+function isPathBlocked(origin, dir, maxDist) {
+  for (const w of map.walls) {
+    const t = rayIntersectsWall(origin, dir, w);
+    if (t !== null && t > 0.05 && t < maxDist) return true;
+  }
+  return false;
+}
+
 // ---------- express app ----------
 
 const app = express();
@@ -273,6 +309,10 @@ wss.on('connection', (ws, req) => {
           hitDist = t;
           hitTarget = other;
         }
+      }
+
+      if (hitTarget && isPathBlocked(origin, d, hitDist)) {
+        hitTarget = null;
       }
 
       broadcast({

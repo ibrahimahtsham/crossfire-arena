@@ -186,6 +186,7 @@ input[type="range"] {
   width: 20px;
   height: 20px;
   transform: translate(-50%, -50%);
+  transition: transform 0.12s ease-out;
 }
 #crosshair::before, #crosshair::after {
   content: '';
@@ -194,6 +195,7 @@ input[type="range"] {
 }
 #crosshair::before { top: 9px; left: 0; width: 20px; height: 2px; }
 #crosshair::after { left: 9px; top: 0; width: 2px; height: 20px; }
+#crosshair.hit-flash { transform: translate(-50%, -50%) scale(1.5); }
 #crosshair.hit-flash::before, #crosshair.hit-flash::after { background: var(--accent); }
 
 #health-wrap {

@@ -254,7 +254,10 @@ function handleMessage(msg) {
     }
     case 'shotFired': {
       spawnTracer(msg.origin, msg.dir, msg.hit != null);
-      if (msg.hit === myId) flashCrosshair();
+      if (msg.shooterId === myId && msg.hit) {
+        flashCrosshair();
+        playHitmarker();
+      }
       const dist = Math.hypot(
         msg.origin.x - camera.position.x,
         msg.origin.y - camera.position.y,
@@ -350,6 +353,25 @@ function playGunshot(volume = 1) {
   osc.connect(oscGain).connect(masterGain);
   osc.start(now);
   osc.stop(now + 0.14);
+}
+
+function playHitmarker() {
+  if (!audioCtx) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const now = audioCtx.currentTime;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.35, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  gain.connect(audioCtx.destination);
+
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1800, now);
+  osc.frequency.exponentialRampToValueAtTime(2600, now + 0.05);
+  osc.connect(gain);
+  osc.start(now);
+  osc.stop(now + 0.08);
 }
 
 // ---------- gameplay ----------
